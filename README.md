@@ -265,8 +265,8 @@ streamlit run dashboard/streamlit_app.py
 Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/create-synthetic-bank.git
-cd create-synthetic-bank
+git clone https://github.com/jonessachinvishva/synthetic-bank-risk-analysis.git
+cd synthetic-bank-risk-analysis
 ```
 
 Create a virtual environment:
