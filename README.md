@@ -357,7 +357,7 @@ The project demonstrates how publicly available UK macroeconomic data can be tra
 
 ---
 
-# Author
+# Authors
 
 **Saketh Pakala Sivasubramanyam**
 
