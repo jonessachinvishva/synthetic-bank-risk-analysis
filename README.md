@@ -1,373 +1,135 @@
-MSc Data Science Research Projects - Summer 2026
-# Create a Synthetic Bank: Interest Rate Risk and Behavioural Modelling
+# Synthetic Bank: Retail Banking Behaviour Under Interest-Rate Changes
 
-## MSc Data Science Dissertation Project
+MSc Data Science Research Project (MA7443), University of Leicester · June–August 2026 · Team of four
 
-**University of Leicester**
+How do UK retail banking products respond when the Bank Rate moves? After 2008, rates stayed close to zero for over a decade, so banks have little recent customer data showing behaviour under higher rates. This project builds a 216-month dataset from public Bank of England, ONS and FCA data, models five retail banking products, generates a synthetic bank of 10,000 customers, and runs Bank Rate stress scenarios on it through a full-stack dashboard.
 
-### Project Overview
-
-This project develops a **synthetic retail banking dataset** to analyse the impact of **interest rate changes on a bank’s retail portfolio**. The work is based on historical **Bank of England (BoE)** and **Office for National Statistics (ONS)** data and addresses the problem faced by UK high street banks after the post-2008 period of prolonged low interest rates, where historical customer behaviour under different interest-rate environments was limited.
-
-The project combines **macroeconomic indicators**, **retail banking volume data**, **time-series analysis**, **linear regression**, **logistic regression**, and **synthetic customer generation** to simulate realistic banking portfolios under alternative economic scenarios.
+![Synthetic Bank dashboard](docs/dashboard.png)
 
 ---
 
-# Problem Statement
+## Key results
 
-Banks need to assess **income risk and portfolio behaviour** when interest rates change. Historical customer-level data covering a wide range of economic conditions is often unavailable, particularly during periods of sustained low interest rates. This project creates a synthetic bank that reflects realistic UK retail banking behaviour and enables **scenario analysis under changing macroeconomic conditions**.
+| | |
+|---|---|
+| Historical dataset | 216 monthly observations × 13 variables, 2008–2025 |
+| Models compared | Linear regression, random forest, XGBoost (chronological 80:20 split) |
+| Best model fit | R² = 0.996 (credit card lending, linear regression) |
+| Economic-regime classifier | Logistic regression, 75% test accuracy |
+| Synthetic data | TVAE selected over CTGAN (SDMetrics quality 92.73% vs 90.17%) |
+| Synthetic bank | 10,000 customers × 216 months = 2.16 million customer-month records |
+| Scenarios | 6 Bank Rate shocks from −2 to +3 percentage points (Bank Rate 1.75% to 6.75%) |
 
----
+### Best model per banking product
 
-# Objectives
+| Product | Best model | R² | MAE | RMSE |
+|---|---|---|---|---|
+| Mortgage approvals | XGBoost | 0.715 | 3,322 | 4,413 |
+| Consumer credit | Random forest | 0.922 | 584 | 788 |
+| Savings accounts | Linear regression | 0.995 | 1,944 | 2,614 |
+| Current accounts | Linear regression | 0.930 | 4,105 | 7,712 |
+| Credit card lending | Linear regression | 0.996 | 197 | 236 |
 
-* Collect historical UK macroeconomic and retail banking data from **BoE** and **ONS**
-* Perform time-series preprocessing and exploratory analysis
-* Model the relationship between macroeconomic variables and retail banking volumes
-* Predict mortgage approval behaviour using **Linear Regression**
-* Classify economic conditions using **Logistic Regression**
-* Generate a **synthetic customer-level banking dataset**
-* Simulate **interest-rate stress scenarios**
-* Measure the effect of macroeconomic changes on the synthetic banking portfolio
+### Effect of a +3 percentage-point Bank Rate shock
 
----
+| Product | Change vs baseline |
+|---|---|
+| Savings accounts | +1.16% |
+| Consumer credit | +0.34% |
+| Credit card lending | +0.31% |
+| Current accounts | −0.37% |
+| Mortgage approvals | −2.52% |
 
-# Data Sources
-
-## Bank of England
-
-* Bank Rate
-* Mortgage Approvals
-* Consumer Credit
-* Credit Card Lending
-* Household Current Account Deposits (LPMBF88)
-* Household Savings Deposits (LPMZ3TH, LPMZ3TN)
-
-## Office for National Statistics
-
-* Consumer Price Index (CPI)
-* GDP Growth
-* Unemployment Rate
-* House Price Index
-
-The historical dataset spans **2008-01 to 2025-12** at a **monthly frequency**.
+All five models responded in a consistent direction across the six scenarios (monotonicity check passed). These are model-based estimates for scenario exploration, not causal forecasts.
 
 ---
 
-# Project Structure
+## Data
+
+Monthly, January 2008 to December 2025.
+
+- **Bank of England:** Bank Rate, mortgage approvals, consumer credit, credit card lending, household current account deposits, household savings deposits
+- **ONS:** CPI, GDP growth, unemployment rate, average weekly earnings, UK House Price Index
+- **FCA:** savings product ownership, used to calibrate and validate the synthetic customers
+
+---
+
+## Method
+
+1. **Data collection and cleaning:** sourced, cleaned, aligned and merged into `FINAL_DS.csv` (216 × 13).
+2. **Exploratory and time-series analysis:** trends, correlations, ADF stationarity tests and seasonal decomposition.
+3. **Predictive modelling:** linear regression, random forest and XGBoost compared for each of five banking products on a chronological 80:20 split (R², MAE, RMSE). Lagged values of each product were used as features.
+4. **Economic-regime classification:** logistic regression classifying months as normal or difficult economic conditions (75% test accuracy; difficult-economy precision 1.00, recall 0.66).
+5. **Synthetic customers:** CTGAN and TVAE compared with SDMetrics; TVAE selected and expanded to 10,000 customers over 216 months.
+6. **Interest-rate scenarios:** Bank Rate shocked from −2 to +3 percentage points with other inputs held at baseline; the trained models predict each product's change.
+
+---
+
+## Dashboard
+
+A 9-page **Next.js 14 / React** dashboard on a **FastAPI** backend with a SQLite database. Pages: overview, historical data, EDA, time series, predictive models, economic regime, synthetic data, scenario stress testing, and reports (downloadable executive summary). Includes user login and registration.
+
+---
+
+## Repository structure
 
 ```text
-Create-Synthetic-Bank/
-│
-├── data/
-│   ├── raw/                     # BoE and ONS source files
-│   ├── processed/               # Cleaned and merged datasets
-│   └── synthetic/               # Generated customer datasets
-│
-├── notebooks/
-│   ├── 01_data_collection.ipynb
-│   ├── 02_time_series_analysis.ipynb
-│   ├── 03_linear_regression.ipynb
-│   ├── 04_logistic_regression.ipynb
-│   ├── 05_synthetic_generation.ipynb
-│   └── 06_scenario_analysis.ipynb
-│
-├── dashboard/
-│   └── streamlit_app.py         # Interactive scenario analysis
-│
-├── models/
-│   ├── linear_model.pkl
-│   └── logistic_model.pkl
-│
-├── outputs/
-│   ├── figures/
-│   ├── tables/
-│   └── reports/
-│
-├── Final_DS.csv
-├── requirements.txt
-└── README.md
+├── backend/              FastAPI app: routers (historical, eda, timeseries, predict,
+│                         logistic, synthetic, customer, scenario, reports, auth) and services
+├── frontend/             Next.js dashboard (src/app/dashboard/* pages, components, API client)
+├── RAW_DATA/             original Bank of England and ONS downloads
+├── CLEANED DATA/         cleaned series and FINAL_DS.csv (216 × 13)
+├── python files/         notebooks: eda, TimeSeries, five product models, logistic_regression
+├── synthetic_bank/       Synthetic_Bank.ipynb (CTGAN/TVAE), saved models (.pkl), outputs
+├── SYNTHETIC_OUTPUT/     synthetic bank, SDMetrics reports, scenario results
+├── package.json          runs backend and frontend together
+└── run_terminal.bat      Windows shortcut for npm run dev
 ```
 
 ---
 
-# Methodology
+## How to run
 
-## 1. Historical Dataset
-
-The first dataset is a **monthly macroeconomic and retail banking dataset** containing:
-
-| Variable            |
-| ------------------- |
-| Month               |
-| Bank_Rate           |
-| CPI                 |
-| GDP_Growth          |
-| Unemployment_Rate   |
-| House_Price_Index   |
-| Current_Accounts    |
-| Savings_Accounts    |
-| Mortgage_Approvals  |
-| Consumer_Credit     |
-| Credit_Card_Lending |
-
----
-
-## 2. Time-Series Analysis
-
-Time-series preprocessing includes:
-
-* Date conversion
-* Monthly indexing
-* Missing-value handling
-* Trend analysis
-* Rolling statistics
-* Stationarity testing
-* Differencing (where required)
-
----
-
-## 3. Linear Regression
-
-### Target Variable
-
-* Mortgage_Approvals
-
-### Features
-
-* Bank_Rate
-* CPI
-* GDP_Growth
-* Unemployment_Rate
-* House_Price_Index
-
-The model estimates how changes in macroeconomic conditions influence mortgage approval volumes.
-
-Evaluation metrics:
-
-* R²
-* MAE
-* RMSE
-
----
-
-## 4. Logistic Regression
-
-A binary **Economy_Status** variable is created:
-
-* Good Economy (0)
-* Difficult Economy (1)
-
-Based on macroeconomic thresholds such as:
-
-* High Bank Rate
-* High CPI
-* Negative GDP Growth
-* High Unemployment
-
-The logistic model predicts the probability of a difficult economic environment.
-
-Evaluation metrics:
-
-* Accuracy
-* Precision
-* Recall
-* F1-score
-* ROC-AUC
-
----
-
-## 5. Synthetic Customer Generation
-
-A synthetic customer dataset is generated using calibrated statistical distributions.
-
-### Customer Attributes
-
-* Customer_ID
-* Age
-* Income
-* Current_Balance
-* Savings_Balance
-* Mortgage_Balance
-* Loan_Balance
-* Credit_Card_Balance
-
-Macroeconomic variables for each month are attached to customer records, creating a time-dependent synthetic banking portfolio.
-
-Example:
-
-| Customer_ID | Month   | Age | Income | Current_Balance | Mortgage_Balance | Bank_Rate |
-| ----------- | ------- | --- | ------ | --------------- | ---------------- | --------- |
-| C000001     | 2024-01 | 34  | 42000  | 2850            | 185000           | 5.25      |
-| C000001     | 2024-02 | 34  | 42000  | 2720            | 184650           | 5.25      |
-
----
-
-# Scenario Analysis
-
-Scenario analysis is performed **after synthetic data generation**.
-
-Example scenarios:
-
-## Baseline
-
-* Bank Rate: 5.25%
-* CPI: 3.2%
-* GDP Growth: 0.4%
-* Unemployment: 4.1%
-
-## Stress Scenario
-
-* Bank Rate: 7.00%
-* CPI: 5.5%
-* GDP Growth: -0.8%
-* Unemployment: 6.8%
-
-The trained regression models are reused to predict:
-
-* Mortgage approvals
-* Economic regime
-* Portfolio changes
-* Mortgage payment increases
-* Aggregate current and savings balances
-* Estimated bank income impact
-
----
-
-# Interactive Dashboard
-
-A **Streamlit dashboard** enables real-time scenario analysis using sliders.
-
-Users can adjust:
-
-* Bank Rate
-* CPI
-* GDP Growth
-* Unemployment Rate
-
-The dashboard dynamically updates:
-
-* Predicted mortgage approvals
-* Economy status
-* Portfolio metrics
-* Risk indicators
-
-Run with:
-
-```bash
-streamlit run dashboard/streamlit_app.py
-```
-
----
-
-# Installation
-
-Clone the repository:
+Requires Python 3.10+ and Node.js 18+.
 
 ```bash
 git clone https://github.com/jonessachinvishva/synthetic-bank-risk-analysis.git
 cd synthetic-bank-risk-analysis
+
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+pip install -r backend/requirements.txt
+
+npm install
+npm --prefix ./frontend install
+npm run dev
 ```
 
-Create a virtual environment:
-
-```bash
-python -m venv venv
-```
-
-Activate:
-
-Windows
-
-```bash
-venv\\Scripts\\activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
+- Dashboard: http://localhost:3000
+- API docs: http://localhost:8000/docs
 
 ---
 
-# Running the Project
+## Tools
 
-### 1. Preprocess data
-
-```bash
-python scripts/preprocess.py
-```
-
-### 2. Train regression models
-
-```bash
-python scripts/train_models.py
-```
-
-### 3. Generate synthetic bank
-
-```bash
-python scripts/generate_synthetic_bank.py
-```
-
-### 4. Run scenario analysis
-
-```bash
-python scripts/scenario_analysis.py
-```
-
-### 5. Launch dashboard
-
-```bash
-streamlit run dashboard/streamlit_app.py
-```
+Python (pandas, NumPy, scikit-learn, XGBoost, statsmodels, SDV: CTGAN/TVAE, SDMetrics), Jupyter, FastAPI, SQLite, Next.js, React, TypeScript, Tailwind CSS, Recharts, Git/GitHub.
 
 ---
 
-# Expected Outputs
+## My contribution
 
-* Cleaned historical dataset
-* Trained linear regression model
-* Trained logistic regression model
-* Synthetic customer dataset
-* Scenario analysis results
-* Interactive dashboard visualisations
-* Portfolio comparison reports
+I am Jones Sachin Vanathu Chinnappan. In a team of four, I:
 
----
+- took primary responsibility for collecting the historical banking and economic data from the Bank of England, ONS and other sources
+- cleaned, preprocessed and integrated the sources into the 216-month dataset with Saketh
+- took primary responsibility for the interest-rate shock analysis, testing the six rate-change scenarios
+- built all dashboard pages with Saketh and connected them to the backend API
 
-# Technologies Used
+## Team
 
-* Python
-* Pandas
-* NumPy
-* Scikit-learn
-* Matplotlib
-* Seaborn
-* Statsmodels
-* Streamlit
-* Jupyter Notebook
+Saketh Pakala Sivasubramanyam · Sharma Murali Christian · Jones Sachin Vanathu Chinnappan · Nilesh Anand
 
----
+Supervisor: Dawei Hao · School of Computing and Mathematical Sciences, University of Leicester
 
-# Research Significance
-
-The project demonstrates how publicly available UK macroeconomic data can be transformed into a **synthetic retail banking environment** suitable for **interest-rate risk analysis**, **behavioural modelling**, and **stress testing**. The framework can support academic research, risk management studies, and the development of banking simulation tools where customer-level historical data is unavailable.
-
----
-
-# Authors
-
-**Saketh Pakala Sivasubramanyam**
-
-**Nilesh Anand**
-
-**Jones Sachin Vanathu Chinnappan**
-
-**Sharma Murali Christian**
-
-MSc Data Science
-University of Leicester
-
-
+<!-- No licence file is in the repo. Agree one with your team before adding it. -->
