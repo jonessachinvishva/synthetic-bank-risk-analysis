@@ -4,7 +4,7 @@ MSc Data Science Research Project (MA7443), University of Leicester · June–Au
 
 How do UK retail banking products respond when the Bank Rate moves? After 2008, rates stayed close to zero for over a decade, so banks have little recent customer data showing behaviour under higher rates. This project builds a 216-month dataset from public Bank of England, ONS and FCA data, models five retail banking products, generates a synthetic bank of 10,000 customers, and runs Bank Rate stress scenarios on it through a full-stack dashboard.
 
-![Synthetic Bank dashboard](docs/dashboard.png)
+![Synthetic Bank dashboard](Docs/dashboard.png)
 
 ---
 
